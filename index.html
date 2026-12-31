@@ -29,7 +29,7 @@
       height: 100dvh;
       overflow: hidden;
       overscroll-behavior: none;
-      background: var(--bg);
+      background: #8CD2EE;
       color: var(--ink);
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Hiragino Sans", sans-serif;
     }
@@ -48,8 +48,6 @@
       inset: 0;
       display: none;
       flex-direction: column;
-      padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
-      background: var(--bg);
       z-index: 10;
     }
 
@@ -57,111 +55,84 @@
       display: flex;
     }
 
-    .map-header {
-      text-align: center;
-      margin-bottom: 8px;
-    }
-
-    .map-header h1 {
-      margin: 0;
-      font-size: clamp(1.3rem, 5vw, 1.75rem);
-      font-weight: 700;
-      letter-spacing: 0.14em;
-    }
-
-    .map-header p {
-      margin: 3px 0 0;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-
-    .map-wrap {
-      position: relative;
-      flex: 1;
-      min-height: 0;
-      display: flex;
+    /* 封面：直接使用你上傳的圖片當進入頁面 */
+    #mapScreen {
       align-items: center;
       justify-content: center;
       background: #8CD2EE;
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      overflow: hidden;
+      padding: 0;
     }
 
-    .map-stage {
+    .cover-stage {
       position: relative;
-      width: 100%;
-      max-width: 560px;
-      aspect-ratio: 1 / 1;
+      width: min(100vw, 100dvh);
+      height: min(100vw, 100dvh);
+      max-width: 100%;
       max-height: 100%;
+      aspect-ratio: 1 / 1;
       overflow: hidden;
     }
 
-    .map-stage img.map-bg {
+    .cover-stage img.cover-bg {
       width: 100%;
       height: 100%;
-      object-fit: cover;
       display: block;
+      object-fit: cover;
     }
 
-    .region-hotspot {
+    /* 圖片上的透明點擊熱區 */
+    .hotspot {
       position: absolute;
-      transform: translate(-50%, -50%);
-      padding: 4px 8px;
-      min-width: 96px;
-      text-align: center;
-      background: rgba(250, 247, 242, 0.92);
-      border: 2px dashed var(--accent);
-      border-radius: 8px;
+      background: transparent;
+      border: none;
       cursor: pointer;
-      backdrop-filter: blur(2px);
-      box-shadow: 0 3px 10px rgba(32, 68, 84, 0.22);
-      transition: transform 0.14s ease;
+      padding: 0;
+      border-radius: 10px;
+      transition: background 0.12s ease, transform 0.12s ease;
     }
 
-    .region-hotspot:active {
-      transform: translate(-50%, -50%) scale(0.94);
+    .hotspot:active {
+      background: rgba(212, 106, 106, 0.14);
+      transform: scale(0.96);
     }
 
-    .region-hotspot .title {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--ink);
-      white-space: nowrap;
-    }
-
-    .region-hotspot .score {
-      font-size: 10px;
-      color: var(--muted);
-    }
-
-    .map-footer {
-      margin-top: 9px;
+    /* 覆蓋在圖片原有「最佳紀錄：0」數字上動態更新 */
+    .best-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 8%;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      font-size: 0.8rem;
-      color: var(--muted);
-      gap: 8px;
+      justify-content: center;
+      font-size: clamp(9px, 2.3vw, 13px);
+      font-weight: 600;
+      color: #5C5550;
+      background: #FAF7F2;
+      width: 72%;
+      margin: 0 auto;
+      padding: 1px 4px;
+      border-radius: 4px;
+      pointer-events: none;
     }
 
-    .btn {
-      border: 1px solid var(--border);
-      background: var(--paper);
-      color: var(--ink);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 0.84rem;
-      cursor: pointer;
+    .sound-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(11px, 3vw, 16px);
+      font-weight: 700;
+      color: #4A4440;
+      background: rgba(250, 247, 242, 0.96);
+      border-radius: 8px;
+      pointer-events: none;
     }
 
-    .btn.primary {
-      background: var(--ink);
-      color: var(--bg);
-      border-color: var(--ink);
-    }
-
+    /* 遊戲畫面 */
     #gameScreen {
+      background: var(--bg);
       padding: 0;
       touch-action: none;
     }
@@ -274,57 +245,83 @@
       margin: 8px 0 14px;
     }
 
+    .modal-card p {
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--muted);
+      margin: 8px 0 16px;
+      text-align: left;
+    }
+
     .modal-actions {
       display: flex;
       gap: 10px;
       justify-content: center;
     }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
   </style>
 </head>
 <body>
   <div class="app">
-    <!-- 封面：直接套用你的日本地圖圖片 japan-map.jpg -->
+    <!-- 封面：直接顯示你的 cover.jpg 並對齊透明熱區 -->
     <section id="mapScreen" class="screen active">
-      <div class="map-header">
-        <h1>桜打ち</h1>
-        <p>點擊框選的賞櫻勝地進入關卡・滑動走位、打擊落櫻入靶</p>
-      </div>
+      <div class="cover-stage">
+        <img src="cover.jpg" alt="桜打ち 進入頁面" class="cover-bg" />
 
-      <div class="map-wrap">
-        <div class="map-stage">
-          <img src="japan-map.jpg" alt="日本賞櫻地圖" class="map-bg" />
+        <!-- 北海道・五稜郭 -->
+        <button class="hotspot region-hotspot" data-stage="hokkaido" aria-label="北海道・五稜郭"
+                style="left: 56%; top: 20%; width: 23%; height: 9.5%;">
+          <span class="best-overlay" id="best-hokkaido">最佳紀錄: 0</span>
+        </button>
 
-          <!-- 精準對齊日本地圖上的各區位置 -->
-          <div class="region-hotspot" data-stage="hokkaido" style="left: 72%; top: 18%;">
-            <div class="title">北海道・五稜郭</div>
-            <div class="score" id="best-hokkaido">最佳: 0</div>
-          </div>
+        <!-- 東北・弘前公園 -->
+        <button class="hotspot region-hotspot" data-stage="tohoku" aria-label="東北・弘前公園"
+                style="left: 49%; top: 36%; width: 23%; height: 9%;">
+          <span class="best-overlay" id="best-tohoku">最佳紀錄: 0</span>
+        </button>
 
-          <div class="region-hotspot" data-stage="tohoku" style="left: 60%; top: 43%;">
-            <div class="title">東北・弘前公園</div>
-            <div class="score" id="best-tohoku">最佳: 0</div>
-          </div>
+        <!-- 關東・上野公園 -->
+        <button class="hotspot region-hotspot" data-stage="kanto" aria-label="關東・上野公園"
+                style="left: 51%; top: 66%; width: 23%; height: 9%;">
+          <span class="best-overlay" id="best-kanto">最佳紀錄: 0</span>
+        </button>
 
-          <div class="region-hotspot" data-stage="kanto" style="left: 61%; top: 64%;">
-            <div class="title">關東・上野公園</div>
-            <div class="score" id="best-kanto">最佳: 0</div>
-          </div>
+        <!-- 關西・吉野山 -->
+        <button class="hotspot region-hotspot" data-stage="kansai" aria-label="關西・吉野山"
+                style="left: 27%; top: 72.5%; width: 21%; height: 9%;">
+          <span class="best-overlay" id="best-kansai">最佳紀錄: 0</span>
+        </button>
 
-          <div class="region-hotspot" data-stage="kansai" style="left: 41%; top: 69%;">
-            <div class="title">關西・吉野山</div>
-            <div class="score" id="best-kansai">最佳: 0</div>
-          </div>
+        <!-- 九州・熊本城 -->
+        <button class="hotspot region-hotspot" data-stage="kyushu" aria-label="九州・熊本城"
+                style="left: 4%; top: 81.5%; width: 21%; height: 9%;">
+          <span class="best-overlay" id="best-kyushu">最佳紀錄: 0</span>
+        </button>
 
-          <div class="region-hotspot" data-stage="kyushu" style="left: 22%; top: 82%;">
-            <div class="title">九州・熊本城</div>
-            <div class="score" id="best-kyushu">最佳: 0</div>
-          </div>
-        </div>
-      </div>
+        <!-- 左下角：音效開關 -->
+        <button id="soundToggleMap" class="hotspot" aria-label="切換音效"
+                style="left: 2%; top: 93%; width: 17%; height: 5.5%;">
+          <span class="sound-overlay" id="soundMapLabel">音效：開</span>
+        </button>
 
-      <div class="map-footer">
-        <span>標靶有 10% 機率瞬間側閃！</span>
-        <button id="soundToggleMap" class="btn" type="button">音效：開</button>
+        <!-- 右下角：操作說明 -->
+        <button id="helpBtn" class="hotspot" aria-label="操作說明"
+                style="left: 82.5%; top: 93%; width: 16%; height: 5.5%;"></button>
       </div>
     </section>
 
@@ -345,6 +342,22 @@
       <canvas id="gameCanvas"></canvas>
       <button id="hitBtn" class="hit-btn" type="button">打撃</button>
     </section>
+
+    <!-- 操作說明彈窗 -->
+    <div id="helpModal" class="modal">
+      <div class="modal-card">
+        <h2>操作說明</h2>
+        <p>
+          1. 在封面點擊任一賞櫻勝地即可開始。<br>
+          2. <strong>手機操作</strong>：手指左右滑動移動角色，輕點畫面或按右下角「打撃」將花瓣垂直打向上方標靶。<br>
+          3. <strong>電腦操作</strong>：使用方向鍵 / A D 移動，按空白鍵揮拍。<br>
+          4. 金色花瓣分數加倍；標靶有 10% 機率會瞬間側閃！
+        </p>
+        <div class="modal-actions">
+          <button id="closeHelpBtn" class="btn primary" type="button">知道了</button>
+        </div>
+      </div>
+    </div>
 
     <!-- 結算彈窗 -->
     <div id="resultModal" class="modal">
@@ -381,6 +394,7 @@
       const ctx = canvas.getContext('2d');
       const hitBtn = document.getElementById('hitBtn');
       const resultModal = document.getElementById('resultModal');
+      const helpModal = document.getElementById('helpModal');
 
       let soundEnabled = true;
       let audioCtx = null;
@@ -414,13 +428,13 @@
       function refreshBestLabels() {
         Object.keys(STAGES).forEach(key => {
           const el = document.getElementById(`best-${key}`);
-          if (el) el.textContent = `最佳: ${bestScores[key] || 0}`;
+          if (el) el.textContent = `最佳紀錄: ${bestScores[key] || 0}`;
         });
       }
       refreshBestLabels();
 
       function updateSoundUI() {
-        document.getElementById('soundToggleMap').textContent = `音效：${soundEnabled ? '開' : '關'}`;
+        document.getElementById('soundMapLabel').textContent = `音效：${soundEnabled ? '開' : '關'}`;
         document.getElementById('soundToggleGame').textContent = soundEnabled ? '🔊' : '🔇';
       }
 
@@ -432,6 +446,9 @@
         soundEnabled = !soundEnabled;
         updateSoundUI();
       });
+
+      document.getElementById('helpBtn').addEventListener('click', () => helpModal.classList.add('show'));
+      document.getElementById('closeHelpBtn').addEventListener('click', () => helpModal.classList.remove('show'));
 
       let currentStageKey = 'kanto';
       let running = false;
