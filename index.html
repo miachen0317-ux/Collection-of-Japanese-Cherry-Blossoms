@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>桜打ち — 日本賞櫻垂直打擊遊戲</title>
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --paper: #F3EFE8;
+      --ink: #4A4440;
+      --muted: #6E6660;
+      --sakura: #E69DA5;
+      --accent: #D46A6A;
+      --border: rgba(74, 68, 64, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Hiragino Sans", sans-serif;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+      background: var(--bg);
+      z-index: 10;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .map-header {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .map-header h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 5vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+
+    .map-header p {
+      margin: 3px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .map-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #8FD3EE;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .map-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 560px;
+      aspect-ratio: 1 / 1;
+      max-height: 100%;
+      overflow: hidden;
+    }
+
+    .map-stage svg.map-bg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .region-hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 4px 8px;
+      min-width: 96px;
+      text-align: center;
+      background: rgba(250, 247, 242, 0.9);
+      border: 2px dashed var(--accent);
+      border-radius: 8px;
+      cursor: pointer;
+      backdrop-filter: blur(2px);
+      box-shadow: 0 3px 10px rgba(32, 68, 84, 0.22);
+      transition: transform 0.14s ease;
+    }
+
+    .region-hotspot:active {
+      transform: translate(-50%, -50%) scale(0.94);
+    }
+
+    .region-hotspot .title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .region-hotspot .score {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .map-footer {
+      margin-top: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    #gameScreen {
+      padding: 0;
+      touch-action: none;
+    }
+
+    .hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(10px, env(safe-area-inset-top)) 14px 8px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      background: rgba(250, 247, 242, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: rgba(250, 247, 242, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .hit-btn {
+      position: absolute;
+      right: max(18px, env(safe-area-inset-right));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      z-index: 25;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: rgba(230, 157, 165, 0.94);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      box-shadow: 0 6px 18px rgba(74, 68, 64, 0.2);
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .hit-btn:active, .hit-btn.pressed {
+      transform: scale(0.92);
+      background: var(--accent);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(74, 68, 64, 0.38);
+      padding: 20px;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 20px;
+      text-align: center;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+    }
+
+    .modal-card .big-score {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 8px 0 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 封面：日本賞櫻地圖（底圖風格對齊你上傳的截圖） -->
+    <section id="mapScreen" class="screen active">
+      <div class="map-header">
+        <h1>桜打ち</h1>
+        <p>點擊框選的賞櫻勝地進入關卡・滑動走位、打擊落櫻入靶</p>
+      </div>
+
+      <div class="map-wrap">
+        <div class="map-stage">
+          <!-- 若你想改用實體圖檔，可在同層放 japan-map.jpg 並改用 <img> -->
+          <svg class="map-bg" viewBox="0 0 600 600" aria-label="日本地圖底圖">
+            <rect width="600" height="600" fill="#8CD2EE" />
+            <!-- 大陸與朝鮮半島側邊輪廓 -->
+            <path d="M0 0 L240 0 L215 48 L182 78 L152 128 L108 158 L92 212 L42 238 L0 232 Z" fill="#BCE8CE" stroke="#7EB89A" stroke-width="1.5" />
+            <path d="M0 295 L68 312 L84 378 L58 456 L0 482 Z" fill="#BCE8CE" stroke="#7EB89A" stroke-width="1.5" />
+            <text x="26" y="422" font-size="22" font-weight="700" fill="#2A3438">南韓</text>
+
+            <!-- 北海道 -->
+            <path d="M448 54 L536 74 L568 134 L530 184 L468 182 L424 144 L412 96 Z" fill="#A9E0BE" stroke="#73B391" stroke-width="1.6" />
+            <circle cx="460" cy="126" r="5" fill="#fff" stroke="#2A3438" stroke-width="2" />
+            <text x="472" y="132" font-size="22" font-weight="700" fill="#2A3438">札幌</text>
+
+            <!-- 本州 -->
+            <path d="M432 212 L478 258 L462 328 L422 372 L438 416 L396 474 L334 510 L272 492 L292 442 L344 402 L378 346 L396 276 Z" fill="#A9E0BE" stroke="#73B391" stroke-width="1.6" />
+            <text x="328" y="388" font-size="28" font-weight="700" fill="#2A3438">日本</text>
+
+            <!-- 東京標記 -->
+            <circle cx="408" cy="436" r="6" fill="#fff" stroke="#2A3438" stroke-width="2.5" />
+            <circle cx="408" cy="436" r="2.2" fill="#2A3438" />
+            <text x="422" y="444" font-size="24" font-weight="700" fill="#2A3438">東京</text>
+
+            <!-- 四國 -->
+            <path d="M222 468 L284 484 L262 522 L206 508 Z" fill="#A9E0BE" stroke="#73B391" stroke-width="1.6" />
+
+            <!-- 大阪標記 -->
+            <circle cx="252" cy="474" r="5" fill="#fff" stroke="#2A3438" stroke-width="2" />
+            <text x="266" y="482" font-size="22" font-weight="700" fill="#2A3438">大阪</text>
+
+            <!-- 九州 -->
+            <path d="M148 492 L212 518 L224 576 L172 596 L128 564 L126 520 Z" fill="#A9E0BE" stroke="#73B391" stroke-width="1.6" />
+
+            <!-- 海域文字 -->
+            <text x="206" y="242" text-anchor="middle" font-size="20" font-weight="600" fill="#3B687C">日本海</text>
+            <text x="206" y="266" text-anchor="middle" font-size="18" font-weight="600" fill="#3B687C">(東海)</text>
+          </svg>
+
+          <!-- 五個可點擊框 -->
+          <div class="region-hotspot" data-stage="hokkaido" style="left: 76%; top: 18%;">
+            <div class="title">北海道・五稜郭</div>
+            <div class="score" id="best-hokkaido">最佳: 0</div>
+          </div>
+
+          <div class="region-hotspot" data-stage="tohoku" style="left: 68%; top: 43%;">
+            <div class="title">東北・弘前公園</div>
+            <div class="score" id="best-tohoku">最佳: 0</div>
+          </div>
+
+          <div class="region-hotspot" data-stage="kanto" style="left: 74%; top: 68%;">
+            <div class="title">關東・上野公園</div>
+            <div class="score" id="best-kanto">最佳: 0</div>
+          </div>
+
+          <div class="region-hotspot" data-stage="kansai" style="left: 44%; top: 76%;">
+            <div class="title">關西・吉野山</div>
+            <div class="score" id="best-kansai">最佳: 0</div>
+          </div>
+
+          <div class="region-hotspot" data-stage="kyushu" style="left: 25%; top: 86%;">
+            <div class="title">九州・熊本城</div>
+            <div class="score" id="best-kyushu">最佳: 0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-footer">
+        <span>標靶有 10% 機率瞬間側閃！</span>
+        <button id="soundToggleMap" class="btn" type="button">音效：開</button>
+      </div>
+    </section>
+
+    <!-- 遊戲畫面 -->
+    <section id="gameScreen" class="screen">
+      <div class="hud">
+        <div class="hud-group">
+          <button id="backMapBtn" class="hud-btn" type="button">← 地圖</button>
+          <div class="pill" id="stageLabel">關東・上野公園</div>
+        </div>
+        <div class="hud-group">
+          <div class="pill" id="scoreHud">0</div>
+          <div class="pill" id="timeHud">60s</div>
+          <button id="soundToggleGame" class="hud-btn" type="button">🔊</button>
+        </div>
+      </div>
+
+      <canvas id="gameCanvas"></canvas>
+      <button id="hitBtn" class="hit-btn" type="button">打撃</button>
+    </section>
+
+    <!-- 結算彈窗 -->
+    <div id="resultModal" class="modal">
+      <div class="modal-card">
+        <div id="resultStage" style="font-size:0.85rem;color:var(--muted);">關卡完成</div>
+        <h2>賞櫻挑戰結束</h2>
+        <div class="big-score" id="resultScore">0</div>
+        <div id="resultBest" style="font-size:0.85rem;color:var(--muted);margin-bottom:16px;">最佳紀錄：0</div>
+        <div class="modal-actions">
+          <button id="retryBtn" class="btn primary" type="button">再玩一次</button>
+          <button id="resultMapBtn" class="btn" type="button">回地圖</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STAGES = {
+        hokkaido: { name: '北海道・五稜郭', targetSpeed: 175, spawnInterval: 0.34, fallSpeed: 118, wind: 16 },
+        tohoku:   { name: '東北・弘前公園', targetSpeed: 205, spawnInterval: 0.30, fallSpeed: 128, wind: -18 },
+        kanto:    { name: '關東・上野公園', targetSpeed: 235, spawnInterval: 0.26, fallSpeed: 136, wind: 12 },
+        kansai:   { name: '關西・吉野山',   targetSpeed: 265, spawnInterval: 0.23, fallSpeed: 146, wind: -22 },
+        kyushu:   { name: '九州・熊本城',   targetSpeed: 295, spawnInterval: 0.20, fallSpeed: 156, wind: 24 }
+      };
+
+      const STORAGE_KEY = 'sakura_strike_best_v2';
+      let bestScores = {};
+      try { bestScores = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (_) {}
+
+      const mapScreen = document.getElementById('mapScreen');
+      const gameScreen = document.getElementById('gameScreen');
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const hitBtn = document.getElementById('hitBtn');
+      const resultModal = document.getElementById('resultModal');
+
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      function unlockAudio() {
+        if (!soundEnabled) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, duration = 0.12, type = 'sine', gainVal = 0.08) {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      function refreshBestLabels() {
+        Object.keys(STAGES).forEach(key => {
+          const el = document.getElementById(`best-${key}`);
+          if (el) el.textContent = `最佳: ${bestScores[key] || 0}`;
+        });
+      }
+      refreshBestLabels();
+
+      function updateSoundUI() {
+        document.getElementById('soundToggleMap').textContent = `音效：${soundEnabled ? '開' : '關'}`;
+        document.getElementById('soundToggleGame').textContent = soundEnabled ? '🔊' : '🔇';
+      }
+
+      document.getElementById('soundToggleMap').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        updateSoundUI();
+      });
+      document.getElementById('soundToggleGame').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        updateSoundUI();
+      });
+
+      let currentStageKey = 'kanto';
+      let running = false;
+      let width = 360;
+      let height = 640;
+      let dpr = 1;
+      let lastTime = 0;
+      let timeLeft = 60;
+      let score = 0;
+      let combo = 0;
+      let spawnTimer = 0;
+      let swingAnim = 0;
+
+      const player = { x: 180, y: 520, radius: 26, hitRange: 76 };
+      const target = {
+        x: 180,
+        y: 118,
+        radius: 36,
+        dir: 1,
+        dodgeTimer: 0,
+        dodgeVx: 0,
+        afterimages: []
+      };
+
+      const petals = [];
+      const projectiles = [];
+      const popups = [];
+      const ripples = [];
+
+      function resizeCanvas() {
+        const rect = gameScreen.getBoundingClientRect();
+        width = Math.max(280, rect.width);
+        height = Math.max(420, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        player.y = height - 118;
+        player.x = Math.max(player.radius + 8, Math.min(width - player.radius - 8, player.x));
+        target.y = Math.max(92, Math.min(148, height * 0.17));
+        target.x = Math.max(target.radius, Math.min(width - target.radius, target.x));
+      }
+
+      function startStage(stageKey) {
+        unlockAudio();
+        currentStageKey = stageKey;
+        const cfg = STAGES[stageKey];
+
+        document.getElementById('stageLabel').textContent = cfg.name;
+        resultModal.classList.remove('show');
+        mapScreen.classList.remove('active');
+        gameScreen.classList.add('active');
+
+        resizeCanvas();
+        score = 0;
+        combo = 0;
+        timeLeft = 60;
+        spawnTimer = 0;
+        swingAnim = 0;
+        petals.length = 0;
+        projectiles.length = 0;
+        popups.length = 0;
+        ripples.length = 0;
+
+        player.x = width / 2;
+        target.x = width / 2;
+        target.dir = 1;
+        target.dodgeTimer = 0;
+        target.afterimages = [];
+
+        for (let i = 0; i < 20; i++) {
+          spawnPetal(Math.random() * height * 0.75);
+        }
+
+        document.getElementById('scoreHud').textContent = '0';
+        document.getElementById('timeHud').textContent = '60s';
+
+        running = true;
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      }
+
+      document.querySelectorAll('.region-hotspot').forEach(el => {
+        el.addEventListener('click', () => startStage(el.dataset.stage));
+      });
+
+      document.getElementById('backMapBtn').addEventListener('click', () => {
+        running = false;
+        gameScreen.classList.remove('active');
+        mapScreen.classList.add('active');
+        refreshBestLabels();
+      });
+
+      document.getElementById('retryBtn').addEventListener('click', () => startStage(currentStageKey));
+      document.getElementById('resultMapBtn').addEventListener('click', () => {
+        resultModal.classList.remove('show');
+        running = false;
+        gameScreen.classList.remove('active');
+        mapScreen.classList.add('active');
+        refreshBestLabels();
+      });
+
+      function spawnPetal(yPos = -18) {
+        if (petals.length > 60) return;
+        const cfg = STAGES[currentStageKey];
+        const isGold = Math.random() < 0.12;
+        petals.push({
+          x: 18 + Math.random() * (width - 36),
+          y: yPos,
+          vy: cfg.fallSpeed * (0.78 + Math.random() * 0.55),
+          swayPhase: Math.random() * Math.PI * 2,
+          swaySpeed: 1.8 + Math.random() * 2.2,
+          size: 8 + Math.random() * 5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 3,
+          isGold
+        });
+      }
+
+      function addPopup(x, y, text, color = '#D46A6A') {
+        popups.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
+      }
+
+      function hitPetals() {
+        if (!running) return;
+        unlockAudio();
+        swingAnim = 1;
+
+        let struck = 0;
+        for (let i = petals.length - 1; i >= 0; i--) {
+          const p = petals[i];
+          const dist = Math.hypot(p.x - player.x, p.y - player.y);
+          if (dist <= player.hitRange && p.y <= player.y + 46) {
+            petals.splice(i, 1);
+            projectiles.push({
+              x: p.x,
+              y: p.y,
+              vy: -680,
+              size: p.size,
+              isGold: p.isGold,
+              dodgeChecked: false
+            });
+            struck++;
+          }
+        }
+
+        if (struck > 0) playTone(520, 0.08, 'triangle', 0.09);
+        else playTone(220, 0.06, 'sine', 0.04);
+      }
+
+      let pointerDownPos = null;
+      let pointerMoved = false;
+
+      canvas.addEventListener('pointerdown', e => {
+        if (!running) return;
+        unlockAudio();
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        pointerDownPos = { x, y, t: performance.now() };
+        pointerMoved = false;
+        player.x = Math.max(player.radius + 6, Math.min(width - player.radius - 6, x));
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (!running || !pointerDownPos) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        if (Math.abs(x - pointerDownPos.x) > 8) pointerMoved = true;
+        player.x = Math.max(player.radius + 6, Math.min(width - player.radius - 6, x));
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        if (!running || !pointerDownPos) return;
+        const dt = performance.now() - pointerDownPos.t;
+        if (!pointerMoved && dt < 240) hitPetals();
+        pointerDownPos = null;
+      });
+
+      hitBtn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        hitBtn.classList.add('pressed');
+        hitPetals();
+      });
+      window.addEventListener('pointerup', () => hitBtn.classList.remove('pressed'));
+
+      const keys = {};
+      window.addEventListener('keydown', e => {
+        keys[e.key] = true;
+        if (e.code === 'Space' && running) {
+          e.preventDefault();
+          hitPetals();
+        }
+      });
+      window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+      function finishGame() {
+        running = false;
+        const prevBest = bestScores[currentStageKey] || 0;
+        if (score > prevBest) {
+          bestScores[currentStageKey] = score;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(bestScores)); } catch (_) {}
+        }
+        document.getElementById('resultStage').textContent = STAGES[currentStageKey].name;
+        document.getElementById('resultScore').textContent = score;
+        document.getElementById('resultBest').textContent = `最佳紀錄：${bestScores[currentStageKey] || 0}`;
+        resultModal.classList.add('show');
+        playTone(660, 0.22, 'sine', 0.1);
+      }
+
+      function update(dt) {
+        const cfg = STAGES[currentStageKey];
+        timeLeft = Math.max(0, timeLeft - dt);
+        document.getElementById('timeHud').textContent = `${Math.ceil(timeLeft)}s`;
+        if (timeLeft <= 0) {
+          finishGame();
+          return;
+        }
+
+        const moveSpeed = 380;
+        if (keys['ArrowLeft'] || keys['a'] || keys['A']) player.x -= moveSpeed * dt;
+        if (keys['ArrowRight'] || keys['d'] || keys['D']) player.x += moveSpeed * dt;
+        player.x = Math.max(player.radius + 6, Math.min(width - player.radius - 6, player.x));
+
+        swingAnim = Math.max(0, swingAnim - dt * 5);
+
+        target.afterimages.forEach(a => { a.alpha -= dt * 3.2; });
+        target.afterimages = target.afterimages.filter(a => a.alpha > 0);
+
+        if (target.dodgeTimer > 0) {
+          target.dodgeTimer -= dt;
+          target.x += target.dodgeVx * dt;
+          if (target.x <= target.radius) { target.x = target.radius; target.dir = 1; }
+          else if (target.x >= width - target.radius) { target.x = width - target.radius; target.dir = -1; }
+        } else {
+          target.x += target.dir * cfg.targetSpeed * dt;
+          if (target.x <= target.radius) { target.x = target.radius; target.dir = 1; }
+          else if (target.x >= width - target.radius) { target.x = width - target.radius; target.dir = -1; }
+        }
+
+        spawnTimer += dt;
+        while (spawnTimer >= cfg.spawnInterval) {
+          spawnTimer -= cfg.spawnInterval;
+          spawnPetal(-16);
+          if (Math.random() < 0.35) spawnPetal(-24);
+        }
+
+        for (let i = petals.length - 1; i >= 0; i--) {
+          const p = petals[i];
+          p.swayPhase += p.swaySpeed * dt;
+          p.x += (Math.sin(p.swayPhase) * 32 + cfg.wind * 0.45) * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vRot * dt;
+          if (p.y > height + 30) petals.splice(i, 1);
+        }
+
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const pr = projectiles[i];
+          pr.y += pr.vy * dt;
+
+          const distY = pr.y - target.y;
+          const distX = Math.abs(pr.x - target.x);
+
+          if (!pr.dodgeChecked && distY > 0 && distY < 115 && distX < target.radius + 22) {
+            pr.dodgeChecked = true;
+            if (Math.random() < 0.10) {
+              target.afterimages.push({ x: target.x, y: target.y, alpha: 0.65 });
+              const dashDir = pr.x >= target.x ? -1 : 1;
+              target.dir = dashDir;
+              target.dodgeVx = dashDir * 780;
+              target.dodgeTimer = 0.22;
+              addPopup(target.x, target.y - 46, '閃！', '#4A4440');
+              playTone(880, 0.09, 'sine', 0.08);
+            }
+          }
+
+          const hitDist = Math.hypot(pr.x - target.x, pr.y - target.y);
+          if (hitDist <= target.radius + 6) {
+            let pts = 20;
+            if (hitDist < target.radius * 0.35) pts = 100;
+            else if (hitDist < target.radius * 0.7) pts = 50;
+            if (pr.isGold) pts *= 2;
+            combo++;
+            const gained = pts + Math.min(combo * 5, 40);
+            score += gained;
+            document.getElementById('scoreHud').textContent = score;
+            ripples.push({ x: target.x, y: target.y, r: 10, alpha: 0.85 });
+            addPopup(pr.x, pr.y - 12, `+${gained}${pr.isGold ? '★' : ''}`, pr.isGold ? '#C89B3C' : '#D46A6A');
+            playTone(hitDist < target.radius * 0.35 ? 1046 : 740, 0.14, 'sine', 0.1);
+            projectiles.splice(i, 1);
+            continue;
+          }
+
+          if (pr.y < -30) {
+            combo = 0;
+            projectiles.splice(i, 1);
+          }
+        }
+
+        ripples.forEach(r => { r.r += 130 * dt; r.alpha -= 2.1 * dt; });
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+        }
+
+        popups.forEach(p => { p.y -= 48 * dt; p.life -= dt; });
+        for (let i = popups.length - 1; i >= 0; i--) {
+          if (popups[i].life <= 0) popups.splice(i, 1);
+        }
+      }
+
+      function drawPetalShape(x, y, size, rot, isGold) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.fillStyle = isGold ? '#E5BE5A' : '#E69DA5';
+        ctx.beginPath();
+        ctx.moveTo(0, -size);
+        ctx.quadraticCurveTo(size * 0.9, -size * 0.2, 0, size);
+        ctx.quadraticCurveTo(-size * 0.9, -size * 0.2, 0, -size);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.strokeStyle = 'rgba(74, 68, 64, 0.14)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(target.radius, target.y);
+        ctx.lineTo(width - target.radius, target.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        target.afterimages.forEach(a => {
+          ctx.save();
+          ctx.globalAlpha = a.alpha * 0.5;
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, target.radius, 0, Math.PI * 2);
+          ctx.fillStyle = '#E69DA5';
+          ctx.fill();
+          ctx.restore();
+        });
+
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#FAF7F2';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#4A4440';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, target.radius * 0.65, 0, Math.PI * 2);
+        ctx.strokeStyle = '#E69DA5';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, target.radius * 0.32, 0, Math.PI * 2);
+        ctx.fillStyle = '#D46A6A';
+        ctx.fill();
+
+        ripples.forEach(r => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, r.alpha);
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+          ctx.strokeStyle = '#D46A6A';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        petals.forEach(p => drawPetalShape(p.x, p.y, p.size, p.rot, p.isGold));
+
+        projectiles.forEach(pr => {
+          ctx.strokeStyle = pr.isGold ? 'rgba(229,190,90,0.45)' : 'rgba(230,157,165,0.45)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(pr.x, pr.y);
+          ctx.lineTo(pr.x, pr.y + 28);
+          ctx.stroke();
+          drawPetalShape(pr.x, pr.y, pr.size * 1.15, 0, pr.isGold);
+        });
+
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.hitRange, 0, Math.PI * 2);
+        ctx.strokeStyle = swingAnim > 0.1 ? 'rgba(212,106,106,0.55)' : 'rgba(74,68,64,0.16)';
+        ctx.lineWidth = swingAnim > 0.1 ? 3 : 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#8FA394';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#4A4440';
+        ctx.stroke();
+
+        const arcOffset = swingAnim * 26;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y - 16 - arcOffset, 22, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.strokeStyle = '#4A4440';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        popups.forEach(p => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.font = '700 16px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = p.color;
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        });
+      }
+
+      function loop(now) {
+        if (!running) return;
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => {
+        if (gameScreen.classList.contains('active')) resizeCanvas();
+      });
+    })();
+  </script>
+</body>
+</html>
