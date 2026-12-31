@@ -82,7 +82,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #8FD3EE;
+      background: #8CD2EE;
       border: 1px solid var(--border);
       border-radius: 18px;
       overflow: hidden;
@@ -91,16 +91,16 @@
     .map-stage {
       position: relative;
       width: 100%;
-      height: 100%;
       max-width: 560px;
       aspect-ratio: 1 / 1;
       max-height: 100%;
       overflow: hidden;
     }
 
-    .map-stage svg.map-bg {
+    .map-stage img.map-bg {
       width: 100%;
       height: 100%;
+      object-fit: cover;
       display: block;
     }
 
@@ -110,7 +110,7 @@
       padding: 4px 8px;
       min-width: 96px;
       text-align: center;
-      background: rgba(250, 247, 242, 0.9);
+      background: rgba(250, 247, 242, 0.88);
       border: 2px dashed var(--accent);
       border-radius: 8px;
       cursor: pointer;
@@ -283,7 +283,7 @@
 </head>
 <body>
   <div class="app">
-    <!-- 封面：日本賞櫻地圖（底圖風格對齊你上傳的截圖） -->
+    <!-- 封面：直接套用你的日本地圖圖片 japan-map.jpg -->
     <section id="mapScreen" class="screen active">
       <div class="map-header">
         <h1>桜打ち</h1>
@@ -292,65 +292,29 @@
 
       <div class="map-wrap">
         <div class="map-stage">
-          <!-- 若你想改用實體圖檔，可在同層放 japan-map.jpg 並改用 <img> -->
-          <svg class="map-bg" viewBox="0 0 600 600" aria-label="日本地圖底圖">
-            <rect width="600" height="600" fill="#8CD2EE" />
-            <!-- 大陸與朝鮮半島側邊輪廓 -->
-            <path d="M0 0 L240 0 L215 48 L182 78 L152 128 L108 158 L92 212 L42 238 L0 232 Z" fill="#BCE8CE" stroke="#7EB89A" stroke-width="1.5" />
-            <path d="M0 295 L68 312 L84 378 L58 456 L0 482 Z" fill="#BCE8CE" stroke="#7EB89A" stroke-width="1.5" />
-            <text x="26" y="422" font-size="22" font-weight="700" fill="#2A3438">南韓</text>
+          <img src="japan-map.jpg" alt="日本賞櫻地圖" class="map-bg" />
 
-            <!-- 北海道 -->
-            <path d="M448 54 L536 74 L568 134 L530 184 L468 182 L424 144 L412 96 Z" fill="#A9E0BE" stroke="#73B391" stroke-width="1.6" />
-            <circle cx="460" cy="126" r="5" fill="#fff" stroke="#2A3438" stroke-width="2" />
-            <text x="472" y="132" font-size="22" font-weight="700" fill="#2A3438">札幌</text>
-
-            <!-- 本州 -->
-            <path d="M432 212 L478 258 L462 328 L422 372 L438 416 L396 474 L334 510 L272 492 L292 442 L344 402 L378 346 L396 276 Z" fill="#A9E0BE" stroke="#73B391" stroke-width="1.6" />
-            <text x="328" y="388" font-size="28" font-weight="700" fill="#2A3438">日本</text>
-
-            <!-- 東京標記 -->
-            <circle cx="408" cy="436" r="6" fill="#fff" stroke="#2A3438" stroke-width="2.5" />
-            <circle cx="408" cy="436" r="2.2" fill="#2A3438" />
-            <text x="422" y="444" font-size="24" font-weight="700" fill="#2A3438">東京</text>
-
-            <!-- 四國 -->
-            <path d="M222 468 L284 484 L262 522 L206 508 Z" fill="#A9E0BE" stroke="#73B391" stroke-width="1.6" />
-
-            <!-- 大阪標記 -->
-            <circle cx="252" cy="474" r="5" fill="#fff" stroke="#2A3438" stroke-width="2" />
-            <text x="266" y="482" font-size="22" font-weight="700" fill="#2A3438">大阪</text>
-
-            <!-- 九州 -->
-            <path d="M148 492 L212 518 L224 576 L172 596 L128 564 L126 520 Z" fill="#A9E0BE" stroke="#73B391" stroke-width="1.6" />
-
-            <!-- 海域文字 -->
-            <text x="206" y="242" text-anchor="middle" font-size="20" font-weight="600" fill="#3B687C">日本海</text>
-            <text x="206" y="266" text-anchor="middle" font-size="18" font-weight="600" fill="#3B687C">(東海)</text>
-          </svg>
-
-          <!-- 五個可點擊框 -->
-          <div class="region-hotspot" data-stage="hokkaido" style="left: 76%; top: 18%;">
+          <div class="region-hotspot" data-stage="hokkaido" style="left: 72%; top: 18%;">
             <div class="title">北海道・五稜郭</div>
             <div class="score" id="best-hokkaido">最佳: 0</div>
           </div>
 
-          <div class="region-hotspot" data-stage="tohoku" style="left: 68%; top: 43%;">
+          <div class="region-hotspot" data-stage="tohoku" style="left: 60%; top: 43%;">
             <div class="title">東北・弘前公園</div>
             <div class="score" id="best-tohoku">最佳: 0</div>
           </div>
 
-          <div class="region-hotspot" data-stage="kanto" style="left: 74%; top: 68%;">
+          <div class="region-hotspot" data-stage="kanto" style="left: 61%; top: 64%;">
             <div class="title">關東・上野公園</div>
             <div class="score" id="best-kanto">最佳: 0</div>
           </div>
 
-          <div class="region-hotspot" data-stage="kansai" style="left: 44%; top: 76%;">
+          <div class="region-hotspot" data-stage="kansai" style="left: 41%; top: 69%;">
             <div class="title">關西・吉野山</div>
             <div class="score" id="best-kansai">最佳: 0</div>
           </div>
 
-          <div class="region-hotspot" data-stage="kyushu" style="left: 25%; top: 86%;">
+          <div class="region-hotspot" data-stage="kyushu" style="left: 22%; top: 82%;">
             <div class="title">九州・熊本城</div>
             <div class="score" id="best-kyushu">最佳: 0</div>
           </div>
